@@ -1,0 +1,48 @@
+{
+  "projects": [
+    {
+      "name": "Customer onboarding refresh",
+      "owner": "Maya Chen",
+      "status": "On track",
+      "priority": "High",
+      "recentActivity": "Usability testing completed with 8 participants.",
+      "progress": 72,
+      "targetDate": "2026-12-18",
+      "summary": "The new guided onboarding flow is in usability testing and meeting adoption targets.",
+      "nextAction": "Review the final usability findings with the product team."
+    },
+    {
+      "name": "Analytics workspace migration",
+      "owner": "Jordan Lee",
+      "status": "At risk",
+      "priority": "Critical",
+      "recentActivity": "The data platform team announced a schema change.",
+      "progress": 48,
+      "targetDate": "2027-01-15",
+      "summary": "The migration is progressing, but an upstream data contract change has reduced the schedule buffer.",
+      "nextAction": "Agree on the revised event schema with the data platform team."
+    },
+    {
+      "name": "Mobile accessibility improvements",
+      "owner": "Priya Nair",
+      "status": "Blocked",
+      "priority": "Medium",
+      "recentActivity": "Navigation dependency upgrade remains unresolved.",
+      "progress": 31,
+      "targetDate": "2027-02-05",
+      "summary": "Implementation is paused while the native navigation dependency is updated.",
+      "nextAction": "Escalate the dependency upgrade decision at the architecture review."
+    },
+    {
+      "name": "Quarterly billing release",
+      "owner": "Alex Morgan",
+      "status": "Complete",
+      "priority": "Low",
+      "recentActivity": "Release monitoring closed with no incidents.",
+      "progress": 100,
+      "targetDate": "2026-11-30",
+      "summary": "The release shipped successfully and post-release monitoring has closed without incidents.",
+      "nextAction": "Archive the release notes and capture lessons learned."
+    }
+  ]
+}

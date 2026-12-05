@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Project Pulse</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div id="app" class="dashboard">
+      <header id="dashboard-header">
+        <p class="eyebrow">Portfolio overview</p>
+        <h1>Project Pulse</h1>
+        <p>Monitor project health, ownership, and the next actions that keep work moving.</p>
+      </header>
+
+      <main>
+        <section id="summary" aria-labelledby="summary-heading">
+          <h2 id="summary-heading">At a glance</h2>
+          <div class="summary-grid">
+            <article class="summary-card">
+              <h3>Total projects</h3>
+              <p id="total-projects">—</p>
+            </article>
+            <article class="summary-card">
+              <h3>On track</h3>
+              <p id="on-track-projects">—</p>
+            </article>
+            <article class="summary-card">
+              <h3>Needs attention</h3>
+              <p id="attention-projects">—</p>
+            </article>
+          </div>
+        </section>
+
+        <section id="project-section" aria-labelledby="projects-heading">
+          <div class="section-heading">
+            <div>
+              <h2 id="projects-heading">Projects</h2>
+              <p>Current status and next steps for every initiative.</p>
+            </div>
+            <aside aria-labelledby="legend-heading">
+              <h3 id="legend-heading">Status key</h3>
+              <p>On track · At risk · Blocked · Complete</p>
+            </aside>
+          </div>
+          <p id="data-message" role="status" aria-live="polite">Loading project data…</p>
+          <div id="project-grid" aria-live="polite"></div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const grid = document.getElementById("project-grid");
+        const message = document.getElementById("data-message");
+        const total = document.getElementById("total-projects");
+        const onTrack = document.getElementById("on-track-projects");
+        const attention = document.getElementById("attention-projects");
+        const statuses = new Set(["On track", "At risk", "Blocked", "Complete"]);
+        const priorities = new Set(["Low", "Medium", "High", "Critical"]);
+
+        function escapeText(value) {
+          return String(value).replace(/[&<>"']/g, (character) => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+          }[character]));
+        }
+
+        function validDate(value) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+          const date = new Date(`${value}T00:00:00Z`);
+          return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+        }
+
+        function validProject(project) {
+          const requiredStrings = ["name", "owner", "status", "priority", "recentActivity", "targetDate", "summary", "nextAction"];
+          return project && requiredStrings.every((key) => (
+            typeof project[key] === "string" && project[key].trim()
+          )) && statuses.has(project.status) && priorities.has(project.priority)
+            && typeof project.progress === "number" && project.progress >= 0
+            && project.progress <= 100 && validDate(project.targetDate);
+        }
+
+        function displayDate(value) {
+          return new Intl.DateTimeFormat("en", {
+            dateStyle: "medium", timeZone: "UTC"
+          }).format(new Date(`${value}T00:00:00Z`));
+        }
+
+        function render(projects, malformedCount) {
+          total.textContent = projects.length;
+          onTrack.textContent = projects.filter((project) => project.status === "On track").length;
+          attention.textContent = projects.filter((project) => (
+            project.status === "At risk" || project.status === "Blocked"
+          )).length;
+          grid.innerHTML = projects.map((project) => `
+            <article class="project-card" data-status="${escapeText(project.status)}" data-priority="${escapeText(project.priority)}">
+              <div class="project-card__header">
+                <h3 class="project-card__name">${escapeText(project.name)}</h3>
+                <p class="project-card__owner">Owner: ${escapeText(project.owner)}</p>
+              </div>
+              <p class="project-card__status"><strong>Status:</strong> ${escapeText(project.status)}</p>
+              <p class="project-card__priority"><strong>Priority:</strong> ${escapeText(project.priority)}</p>
+              <div class="project-card__progress">
+                <label for="progress-${projects.indexOf(project)}">Progress: ${project.progress}%</label>
+                <progress id="progress-${projects.indexOf(project)}" max="100" value="${project.progress}">${project.progress}%</progress>
+              </div>
+              <p class="project-card__date"><strong>Target date:</strong> <time datetime="${escapeText(project.targetDate)}">${displayDate(project.targetDate)}</time></p>
+              <p class="project-card__activity"><strong>Recent activity:</strong> ${escapeText(project.recentActivity)}</p>
+              <p class="project-card__summary">${escapeText(project.summary)}</p>
+              <p class="project-card__next-action"><strong>Next action:</strong> ${escapeText(project.nextAction)}</p>
+            </article>
+          `).join("");
+          if (malformedCount) {
+            message.textContent = `${projects.length} valid project${projects.length === 1 ? "" : "s"} loaded; ${malformedCount} malformed record${malformedCount === 1 ? "" : "s"} skipped.`;
+          } else if (projects.length) {
+            message.textContent = `${projects.length} project${projects.length === 1 ? "" : "s"} loaded.`;
+          } else {
+            message.textContent = "No projects are currently available.";
+          }
+        }
+
+        fetch("project-data.json")
+          .then((response) => {
+            if (!response.ok) throw new Error(`Request failed (${response.status})`);
+            return response.json();
+          })
+          .then((payload) => {
+            if (!payload || !Array.isArray(payload.projects)) {
+              throw new Error("Project data must contain a projects array.");
+            }
+            const projects = payload.projects.filter(validProject);
+            const malformedCount = payload.projects.length - projects.length;
+            render(projects, malformedCount);
+            if (!projects.length && malformedCount) {
+              message.textContent = `No valid projects found; ${malformedCount} malformed record${malformedCount === 1 ? "" : "s"} skipped.`;
+            }
+          })
+          .catch((error) => {
+            grid.innerHTML = "";
+            total.textContent = onTrack.textContent = attention.textContent = "—";
+            message.textContent = `Unable to load project data: ${error.message}`;
+          });
+      })();
+    </script>
+  </body>
+</html>
